@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>📊 Прогресс изучения слов</h2>
+<div style="overflow-x: auto;">
+    <table class="progress-table">
+        <thead>
+            <tr><th>Английское слово</th><th>Русский перевод</th><th>Количество попыток</th><th>Успешных попыток</th><th>CR%</th></tr>
+        </thead>
+        <tbody id="progress-tbody"></tbody>
+    </table>
+</div>
+
+<script>
+    function loadProgress() {
+        fetch('/api/progress')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('progress-tbody');
+                tbody.innerHTML = '';
+
+                const groups = data.groups || [];
+                const details = data.details || [];
+
+                for (const group of groups) {
+                    // Строка-заголовок группы (все переводы слова суммарно)
+                    const groupRow = document.createElement('tr');
+                    groupRow.classList.add('group-header');
+                    groupRow.innerHTML = `
+                        <td><strong>${group.word_en}</strong> (все переводы)</td>
+                        <td>—</td>
+                        <td><strong>${group.total_attempts}</strong></td>
+                        <td><strong>${group.correct_attempts}</strong></td>
+                        <td><strong>${group.success_rate}%</strong></td>
+                    `;
+                    tbody.appendChild(groupRow);
+
+                    // Детали по каждому переводу этого слова
+                    const wordDetails = details.filter(d => d.word_en === group.word_en);
+                    for (const det of wordDetails) {
+                        const detailRow = document.createElement('tr');
+                        detailRow.innerHTML = `
+                            <td>${det.word_en}</td>
+                            <td>${det.word_ru}</td>
+                            <td>${det.total_attempts}</td>
+                            <td>${det.correct_attempts}</td>
+                            <td>${det.success_rate}%</td>
+                        `;
+                        tbody.appendChild(detailRow);
+                    }
+
+                    // Разделитель между группами
+                    const separator = document.createElement('tr');
+                    separator.classList.add('separator');
+                    separator.innerHTML = '<td colspan="5" style="border-top: 2px solid #ccc;"></td>';
+                    tbody.appendChild(separator);
+                }
+
+                if (groups.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5">Нет данных о прогрессе</td></tr>';
+                }
+            });
+    }
+    loadProgress();
+</script>
+
+<style>
+    .progress-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .progress-table th, .progress-table td {
+        padding: 12px 15px;
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+    }
+    .progress-table th {
+        background: #2c3e50;
+        color: white;
+    }
+    .group-header {
+        background-color: #f0f0f0;
+        font-weight: bold;
+    }
+    .separator td {
+        padding: 0;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,8 @@
+_Lingwistenglish_proto/
+├── app.py
+├── templates/
+│   ├── base.html
+│   ├── dictionary.html
+│   └── personal.html
+└── static/
+    └── style.css

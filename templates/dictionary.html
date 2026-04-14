@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Словарь</h2>
+
+<!-- Строка поиска -->
+<div style="margin-bottom: 20px;">
+    <input type="text" id="searchInput" placeholder="Поиск по английскому слову..." style="padding: 8px; width: 300px;">
+    <button id="searchBtn" class="btn-add" style="margin-left: 10px;">Найти</button>
+</div>
+
+<!-- Таблица -->
+<div style="overflow-x: auto;">
+    <table class="personal-table">
+        <thead>
+            <tr><th>Английское слово</th><th>Русский перевод</th><th>В личном словаре</th><th>CR%</th><th></th></tr>
+        </thead>
+        <tbody id="dictionary-tbody"></tbody>
+    </table>
+</div>
+
+<!-- Модальное окно добавления слова (остаётся без изменений) -->
+<div id="addModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <div id="modal-word" class="modal-word"></div>
+        <hr>
+        <div id="modal-translations" class="modal-translations"></div>
+        <div class="modal-actions">
+            <button id="modal-add-btn" class="btn-primary">Добавить выбранные</button>
+            <button onclick="closeModal()" class="btn-secondary">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allWords = [];      // полный список слов из API
+    let currentWord = null; // для модального окна
+
+    function loadDictionary() {
+        fetch('/api/dictionary_table')
+            .then(res => res.json())
+            .then(data => {
+                allWords = data;
+                renderTable(allWords);
+            });
+    }
+
+    function renderTable(wordsArray) {
+        const tbody = document.getElementById('dictionary-tbody');
+        tbody.innerHTML = '';
+        wordsArray.forEach(word => {
+            const tr = document.createElement('tr');
+            // CR% отображаем только если слово в личном словаре
+            const crDisplay = word.in_personal ? (word.cr_percent !== null ? `${word.cr_percent}%` : '0%') : '—';
+            const inPersonalDisplay = word.in_personal ? '✅ Да' : '❌ Нет';
+            tr.innerHTML = `
+                <td>${word.word_en}</td>
+                <td>${word.word_ru}</td>
+                <td>${inPersonalDisplay}</td>
+                <td>${crDisplay}</td>
+                <td><button class="btn-add" data-word="${word.word_en}">Add to dict</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+        // Привязываем обработчики ко всем кнопкам
+        document.querySelectorAll('.btn-add[data-word]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const word = btn.getAttribute('data-word');
+                openModal(word);
+            });
+        });
+    }
+
+    function searchDictionary() {
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        if (query === '') {
+            renderTable(allWords);
+        } else {
+            const filtered = allWords.filter(w => w.word_en.toLowerCase().includes(query));
+            renderTable(filtered);
+        }
+    }
+
+    function openModal(word) {
+        currentWord = word;
+        fetch(`/api/word/${word}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showNotification(data.error, 'error');
+                    return;
+                }
+                document.getElementById('modal-word').innerText = data.word_en;
+                const container = document.getElementById('modal-translations');
+                container.innerHTML = '';
+                data.translations.forEach((t, idx) => {
+                    const label = document.createElement('label');
+                    label.className = 'translation-option';
+                    label.innerHTML = `
+                        <input type="checkbox" name="translation" value="${t.rank}" ${idx === 0 ? 'checked' : ''}>
+                        <span>${t.word_ru} (ранг ${t.rank})</span>
+                    `;
+                    container.appendChild(label);
+                });
+                document.getElementById('addModal').style.display = 'flex';
+            });
+    }
+
+    function closeModal() {
+        document.getElementById('addModal').style.display = 'none';
+    }
+
+    // Обработчик добавления выбранных переводов (существующий)
+    document.getElementById('modal-add-btn').addEventListener('click', () => {
+        const selected = document.querySelectorAll('input[name="translation"]:checked');
+        if (selected.length === 0) {
+            showNotification('Выберите хотя бы один перевод', 'error');
+            return;
+        }
+        const ranks = Array.from(selected).map(cb => parseInt(cb.value));
+        fetch('/api/personal/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ word_en: currentWord, ranks: ranks })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showNotification(`Добавлено ${data.added} переводов`, 'success');
+                closeModal();
+                loadDictionary(); // обновляем таблицу (флаги и CR%)
+            } else {
+                showNotification(data.message || 'Ошибка', 'error');
+            }
+        });
+    });
+
+    document.getElementById('searchBtn').addEventListener('click', searchDictionary);
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') searchDictionary();
+    });
+
+    loadDictionary();
+</script>
+{% endblock %}

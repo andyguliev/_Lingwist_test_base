@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>📋 Логи прохождения карточек</h2>
+<div style="overflow-x: auto;">
+    <table class="logs-table">
+        <thead>
+            <tr><th>Время</th><th>Направление</th><th>ID</th><th>Вопрос</th><th>Правильный ответ</th><th>Предложенные варианты (id)</th></tr>
+        </thead>
+        <tbody id="logs-tbody"></tbody>
+    </table>
+</div>
+
+<script>
+    function loadLogs() {
+        fetch('/api/logs')
+            .then(res => res.json())
+            .then(records => {
+                const tbody = document.getElementById('logs-tbody');
+                tbody.innerHTML = '';
+                records.reverse().forEach(rec => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${rec.timestamp || ''}</td>
+                        <td>${rec.direction || ''}</td>
+                        <td>${rec.id || ''}</td>
+                        <td>${rec.question_word || ''}</td>
+                        <td>${rec.correct_answer || ''}</td>
+                        <td>${rec.options || ''}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+    }
+    loadLogs();
+</script>
+{% endblock %}

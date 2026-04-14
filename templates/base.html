@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Proto</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; }
+        .app { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .top-nav { background: white; padding: 15px 25px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .nav-brand { font-size: 1.5rem; font-weight: bold; color: #2c3e50; }
+        .nav-links a { margin-left: 20px; text-decoration: none; color: #2c3e50; font-weight: 500; }
+        .nav-links a:hover { color: #3498db; }
+        h2 { margin-bottom: 20px; color: #2c3e50; }
+        .word-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; }
+        .word-card { background: white; padding: 15px 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .word-en { font-size: 1.2rem; font-weight: 500; }
+        .btn-add { background: #3498db; color: white; border: none; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; }
+        .btn-add:hover { background: #2980b9; }
+        /* Модальное окно */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: white; width: 500px; max-width: 90%; border-radius: 16px; padding: 20px; position: relative; }
+        .close-btn { position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; }
+        .modal-word { font-size: 2rem; font-weight: bold; text-align: center; margin: 20px 0; }
+        .modal-translations { max-height: 300px; overflow-y: auto; margin: 15px 0; }
+        .translation-option { display: block; padding: 8px; margin: 5px 0; background: #f8f9fa; border-radius: 8px; cursor: pointer; }
+        .translation-option input { margin-right: 10px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .btn-primary, .btn-secondary { padding: 8px 20px; border: none; border-radius: 24px; cursor: pointer; }
+        .btn-primary { background: #2ecc71; color: white; }
+        .btn-secondary { background: #e74c3c; color: white; }
+        /* Таблица персонального словаря */
+        .personal-table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .personal-table th, .personal-table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        .personal-table th { background: #2c3e50; color: white; }
+        /* Карточки изучения */
+        .study-container { max-width: 600px; margin: 0 auto; }
+        .card { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; }
+        .card-word { font-size: 2.5rem; font-weight: bold; color: #2c3e50; margin-bottom: 30px; }
+        .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .option-btn { padding: 12px; background: #ecf0f1; border: none; border-radius: 12px; font-size: 1rem; cursor: pointer; transition: 0.2s; }
+        .option-btn:hover:not(:disabled) { background: #3498db; color: white; }
+        .option-btn:disabled { opacity: 0.6; cursor: default; }
+        .result-area { margin-top: 20px; text-align: center; font-size: 1.1rem; }
+        .correct { color: #27ae60; }
+        .incorrect { color: #e74c3c; }
+        .controls { display: flex; justify-content: center; gap: 15px; margin-top: 20px; }
+        .session-complete { text-align: center; background: white; padding: 30px; border-radius: 20px; }
+        /* Логи */
+        .logs-table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .logs-table th, .logs-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #ddd; font-size: 0.9rem; }
+        .logs-table th { background: #2c3e50; color: white; }
+        .logs-table tr:hover { background: #f5f5f5; }
+        /* Прогресс */
+        .progress-table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .progress-table th, .progress-table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        .progress-table th { background: #2c3e50; color: white; }
+        .progress-table tr:hover { background: #f5f5f5; }
+        /* Уведомления */
+        .notification { position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; background: #2c3e50; color: white; border-radius: 8px; z-index: 1100; animation: fadeOut 3s forwards; }
+        @keyframes fadeOut { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <nav class="top-nav">
+            <div class="nav-brand">📘 English Proto</div>
+            <div class="nav-links">
+                <a href="{{ url_for('index') }}">Словарь</a>
+                <a href="{{ url_for('personal') }}">Личный словарь</a>
+                <a href="{{ url_for('study') }}">EN→RU</a>
+                <a href="{{ url_for('study_ru_en') }}">RU→EN</a>
+                <a href="{{ url_for('collections') }}">Коллекции</a>
+                <a href="{{ url_for('progress') }}">Прогресс</a>
+                <a href="{{ url_for('logs') }}">Логи</a>
+                
+            </div>
+        </nav>
+        <main class="main">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    <script>
+        function showNotification(msg, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `notification ${type}`;
+            div.innerText = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+    </script>
+</body>
+</html>
